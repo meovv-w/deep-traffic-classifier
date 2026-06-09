@@ -11,17 +11,24 @@ def get_transforms(input_size=32, is_train=True):
     mean = (0.4914, 0.4822, 0.4465)
     std = (0.2470, 0.2435, 0.2616)
 
+    need_resize = input_size != 32  # ResNet18 等需要 224×224
+
     if is_train:
-        return transforms.Compose([
+        aug = []
+        if need_resize:
+            aug.append(transforms.Resize(input_size))
+        aug += [
             transforms.RandomHorizontalFlip(p=0.5),
-            transforms.RandomCrop(input_size, padding=4),
+            transforms.RandomCrop(input_size, padding=4 if not need_resize else 28),
             transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.1),
             transforms.RandomRotation(15),
             transforms.ToTensor(),
             transforms.Normalize(mean, std),
-        ])
+        ]
+        return transforms.Compose(aug)
     else:
         return transforms.Compose([
+            transforms.Resize(input_size) if need_resize else transforms.Lambda(lambda x: x),
             transforms.ToTensor(),
             transforms.Normalize(mean, std),
         ])
